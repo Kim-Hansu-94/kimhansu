@@ -390,9 +390,14 @@ def main() -> None:
         description="신생아 돌봄 일정 .ics 생성기",
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
-    parser.add_argument("--birth", default="2026-10-01", help="출생일 YYYY-MM-DD")
-    parser.add_argument("--home", default=None, help="집에 데려오는 날 (기본: 출생일 + 조리원 기간)")
-    parser.add_argument("--center-days", type=int, default=14, help="조리원에 머무는 일수")
+    parser.add_argument("--birth", default="2026-09-21", help="출생일 YYYY-MM-DD")
+    parser.add_argument("--home", default=None, help="집에 데려오는 날 (기본: 출생일 + --center-days)")
+    parser.add_argument(
+        "--center-days",
+        type=int,
+        default=18,
+        help="출생일부터 집에 오기까지의 일수 (병원 + 조리원)",
+    )
     parser.add_argument("--home-time", default="14:00", help="집 도착 예상 시각")
     parser.add_argument("--first-feed", default="06:00", help="하루 첫 수유 시각")
     parser.add_argument("--interval", type=int, default=3, help="수유 간격(시간)")
