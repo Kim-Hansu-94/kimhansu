@@ -79,8 +79,8 @@ class Event:
             "BEGIN:VEVENT",
             f"UID:{uid(seed)}",
             f"DTSTAMP:{stamp(created)}Z",
-            f"DTSTART;TZID={TZID}:{stamp(self.start)}",
-            f"DTEND;TZID={TZID}:{stamp(self.start + timedelta(minutes=self.minutes))}",
+            f"DTSTART:{stamp(self.start)}",
+            f"DTEND:{stamp(self.start + timedelta(minutes=self.minutes))}",
             f"SUMMARY:{escape(self.summary)}",
         ]
         if self.description:
@@ -89,12 +89,13 @@ class Event:
             lines.append(f"RRULE:{self.rrule}")
         lines.append("TRANSP:" + ("OPAQUE" if self.busy else "TRANSPARENT"))
         for offset in self.alarms:
-            sign = "-" if offset < 0 else ""
+            # 애플 캘린더가 내보내는 형식을 그대로 따른다. 0분은 -PT0S로 적는다.
+            value = "-PT0S" if offset == 0 else f"-PT{abs(offset)}M"
             lines += [
                 "BEGIN:VALARM",
                 "ACTION:DISPLAY",
                 f"DESCRIPTION:{escape(self.summary)}",
-                f"TRIGGER:{sign}PT{abs(offset)}M",
+                f"TRIGGER;VALUE=DURATION:{value}",
                 "END:VALARM",
             ]
         lines.append("END:VEVENT")
@@ -135,7 +136,7 @@ def daily(
             start=datetime.combine(start_day, at),
             minutes=minutes,
             description=description,
-            rrule=f"FREQ=DAILY;UNTIL={until.strftime('%Y%m%d')}T235959Z",
+            rrule=f"FREQ=DAILY;UNTIL={until.strftime('%Y%m%d')}T235959",
             alarms=[0] if alarms is None else alarms,
             busy=busy,
         )
@@ -265,7 +266,7 @@ def build(args: argparse.Namespace) -> list[Event]:
         return start + timedelta(days=(weekday - start.weekday()) % 7)
 
     sunday = next_weekday(home, 6)
-    weekly_until = f"FREQ=WEEKLY;UNTIL={until.strftime('%Y%m%d')}T235959Z"
+    weekly_until = f"FREQ=WEEKLY;UNTIL={until.strftime('%Y%m%d')}T235959"
     events.append(
         Event(
             "주간 재고 점검 · 장보기",
@@ -366,18 +367,8 @@ def render(events: list[Event]) -> str:
         f"PRODID:{PRODID}",
         "VERSION:2.0",
         "CALSCALE:GREGORIAN",
-        "METHOD:PUBLISH",
         "X-WR-CALNAME:육아 일정",
         f"X-WR-TIMEZONE:{TZID}",
-        "BEGIN:VTIMEZONE",
-        f"TZID:{TZID}",
-        "BEGIN:STANDARD",
-        "DTSTART:19700101T000000",
-        "TZOFFSETFROM:+0900",
-        "TZOFFSETTO:+0900",
-        "TZNAME:KST",
-        "END:STANDARD",
-        "END:VTIMEZONE",
     ]
     for event in sorted(events, key=lambda e: e.start):
         lines += event.to_ics(created)
